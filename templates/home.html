@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in">
+    <div>
+        <h1 style="font-size:2rem; margin-bottom:0.5rem;">Library Dashboard</h1>
+        <p class="text-muted">Welcome back! Here's what's happening today.</p>
+    </div>
+    <div>
+        <span class="btn btn-secondary">
+            <ion-icon name="calendar-outline"></ion-icon> {{ current_date }}
+        </span>
+    </div>
+</div>
+
+<div class="stats-grid animate-fade-in">
+    <div class="stat-card">
+        <div class="stat-value">12,450</div>
+        <div class="stat-label">Total Books</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">845</div>
+        <div class="stat-label">Active Members</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">128</div>
+        <div class="stat-label">Books On Loan</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">$1,250</div>
+        <div class="stat-label">Fines Collected</div>
+    </div>
+</div>
+
+<div class="card animate-fade-in">
+    <h2><ion-icon name="flash-outline"></ion-icon> Quick Actions</h2>
+    <div style="display:flex; gap:1rem; margin-top:1rem;">
+        <a href="{{ url_for('ui.catalog_page') }}" class="btn btn-primary">
+            <ion-icon name="search-outline"></ion-icon> Search Catalog
+        </a>
+        <div class="staff-only" style="display:none;">
+            <a href="{{ url_for('ui.circulation_page') }}" class="btn btn-secondary">
+                <ion-icon name="qr-code-outline"></ion-icon> Checkout Item
+            </a>
+        </div>
+    </div>
+</div>
+
+<div style="display:flex; gap:2rem;" class="animate-fade-in">
+    <div class="card" style="flex:2;">
+        <h3>Recent Activity</h3>
+        <table class="table" style="margin-top:1rem;">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Member 1</td>
+                    <td>Checked out "Clean Code"</td>
+                    <td>2 mins ago</td>
+                </tr>
+                <tr>
+                    <td>Member 3</td>
+                    <td>Returned "Design Patterns"</td>
+                    <td>15 mins ago</td>
+                </tr>
+                <tr>
+                    <td>Admin</td>
+                    <td>Added new book</td>
+                    <td>1 hour ago</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card" style="flex:1;">
+        <h3>Library Hours</h3>
+        <ul style="list-style:none; margin-top:1rem; color:var(--text-muted);">
+            <li style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                <span>Mon - Fri</span> <span>8:00 AM - 8:00 PM</span>
+            </li>
+            <li style="display:flex; justify-content:space-between;">
+                <span>Sat - Sun</span> <span>10:00 AM - 6:00 PM</span>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

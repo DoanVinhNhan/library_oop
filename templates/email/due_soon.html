@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-top: 5px solid #f0ad4e;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .details {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        .footer {
+            font-size: 12px;
+            color: #777;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #f0ad4e;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Book Due Soon</h2>
+        </div>
+        <p>Dear {{ member_name }},</p>
+        <p>This is a reminder that the following book is due in <strong>{{ days_until_due }} days</strong>.</p>
+
+        <div class="details">
+            <p><strong>Title:</strong> {{ title }}</p>
+            <p><strong>Due Date:</strong> {{ due_date }}</p>
+        </div>
+
+        <p>You can renew this item online if it's not on hold for another patron.</p>
+        <p><a href="{{ login_url }}" class="button">Renew Online</a></p>
+
+        <div class="footer">
+            <p>Library Management System<br>123 University Ave, City</p>
+            <p>To unsubscribe from these emails, check your <a href="{{ settings_url }}">Notification Settings</a>.</p>
+        </div>
+    </div>
+</body>
+
+</html>

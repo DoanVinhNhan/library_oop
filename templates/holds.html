@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in" style="display:flex; justify-content:space-between; align-items:center;">
+    <h1><ion-icon name="bookmark-outline"></ion-icon> My Holds</h1>
+</div>
+
+{% if holds %}
+<div class="card animate-fade-in">
+    <table style="width:100%; border-collapse: separate; border-spacing: 0 0.5rem;">
+        <thead>
+            <tr style="color: var(--text-muted);">
+                <th>Book</th>
+                <th>Author</th>
+                <th>Status</th>
+                <th>Queue Position</th>
+                <th>Request Date</th>
+                <th>Pickup By</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for hold in holds %}
+            <tr style="background: var(--bg-card-hover);">
+                <td style="padding:1rem;">
+                    <strong>{{ hold.biblio.title }}</strong>
+                </td>
+                <td>{{ hold.biblio.author }}</td>
+                <td>
+                    {% if hold.status == 'READY' %}
+                    <span class="badge badge-success">READY FOR PICKUP</span>
+                    {% elif hold.status == 'PENDING' %}
+                    <span class="badge badge-warning">WAITING</span>
+                    {% elif hold.status == 'CANCELLED' %}
+                    <span class="badge badge-secondary">CANCELLED</span>
+                    {% elif hold.status == 'EXPIRED' %}
+                    <span class="badge badge-danger">EXPIRED</span>
+                    {% else %}
+                    <span class="badge badge-success">FULFILLED</span>
+                    {% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if hold.status == 'PENDING' %}
+                    <strong style="color: var(--primary-color);">#{{ hold.queue_position }}</strong>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ hold.request_date.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    {% if hold.expiry_date %}
+                    <strong style="color: var(--danger-color);">{{ hold.expiry_date.strftime('%Y-%m-%d') }}</strong>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if hold.status in ['PENDING', 'READY'] %}
+                    <button onclick="cancelHold({{ hold.id }})" class="btn btn-sm btn-danger">
+                        <ion-icon name="close-circle-outline"></ion-icon> Cancel
+                    </button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card animate-fade-in" style="text-align: center; padding: 3rem;">
+    <ion-icon name="bookmark-outline" style="font-size: 4rem; color: var(--text-muted);"></ion-icon>
+    <h3 style="margin-top: 1rem; color: var(--text-muted);">No Holds</h3>
+    <p style="color: var(--text-muted);">You haven't placed any hold requests yet.</p>
+    <a href="/ui/catalog" class="btn btn-primary" style="margin-top: 1rem;">
+        <ion-icon name="search-outline"></ion-icon> Browse Catalog
+    </a>
+</div>
+{% endif %}
+
+<script>
+    async function cancelHold(holdId) {
+        if (!confirm('Are you sure you want to cancel this hold request?')) return;
+
+        try {
+            const res = await apiCall(`/circulation/holds/${holdId}`, 'DELETE');
+            showAlert('Hold cancelled successfully', 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    }
+</script>
+{% endblock %}

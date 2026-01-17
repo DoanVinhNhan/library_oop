@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in">
+    <h1><ion-icon name="library-outline"></ion-icon> Catalog</h1>
+</div>
+
+<div class="card animate-fade-in">
+    <div style="margin-bottom:1rem;">
+        <div style="display:flex; gap:1rem;">
+            <input type="text" id="simpleSearchQuery" class="form-input" placeholder="Quick search..." style="flex:1;">
+            <select id="searchStrategy" class="form-input" style="width:150px;">
+                <option value="TITLE">Title</option>
+                <option value="AUTHOR">Author</option>
+            </select>
+            <button onclick="simpleSearch()" class="btn btn-primary">
+                <ion-icon name="search"></ion-icon> Search
+            </button>
+            <button onclick="toggleAdvancedSearch()" class="btn btn-secondary" title="Advanced Search">
+                <ion-icon name="options-outline"></ion-icon>
+            </button>
+        </div>
+    </div>
+
+    <!-- Advanced Search Panel -->
+    <div id="advancedSearchPanel" style="display:none; padding-top:1rem; border-top:1px solid #eee; margin-top:1rem;">
+        <h4 class="text-muted" style="margin-bottom:1rem;">Advanced Filters</h4>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem;">
+            <div>
+                <label>Title</label>
+                <input type="text" id="advTitle" class="form-input">
+            </div>
+            <div>
+                <label>Author</label>
+                <input type="text" id="advAuthor" class="form-input">
+            </div>
+            <div>
+                <label>ISBN</label>
+                <input type="text" id="advIsbn" class="form-input">
+            </div>
+            <div>
+                <label>Category</label>
+                <input type="text" id="advCategory" class="form-input">
+            </div>
+            <div>
+                <label>Year</label>
+                <input type="number" id="advYear" class="form-input">
+            </div>
+        </div>
+        <div style="margin-top:1rem; text-align:right;">
+            <button onclick="advancedSearch()" class="btn btn-primary">
+                <ion-icon name="filter-outline"></ion-icon> Apply Filters
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="results" class="book-grid animate-fade-in" style="margin-top:2rem;">
+    <!-- Results will appear here -->
+    <div style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--text-muted);">
+        <ion-icon name="book" style="font-size:3rem;"></ion-icon>
+        <p>Start searching to find books</p>
+    </div>
+</div>
+
+<script>
+    function toggleAdvancedSearch() {
+        const panel = document.getElementById('advancedSearchPanel');
+        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function simpleSearch() {
+        const query = document.getElementById('simpleSearchQuery').value;
+        const strategy = document.getElementById('searchStrategy').value;
+        if (!query) return;
+
+        await performSearch(`/catalog/search?q=${encodeURIComponent(query)}&by=${strategy}`);
+    }
+
+    async function advancedSearch() {
+        const title = document.getElementById('advTitle').value;
+        const author = document.getElementById('advAuthor').value;
+        const isbn = document.getElementById('advIsbn').value;
+        const category = document.getElementById('advCategory').value;
+        const year = document.getElementById('advYear').value;
+
+        const params = new URLSearchParams();
+        if (title) params.append('title', title);
+        if (author) params.append('author', author);
+        if (isbn) params.append('isbn', isbn);
+        if (category) params.append('category', category);
+        if (year) params.append('year', year);
+
+        if (params.toString() === '') {
+            showAlert('Please enter at least one filter', 'info');
+            return;
+        }
+
+        await performSearch(`/catalog/search?${params.toString()}`);
+    }
+
+    async function performSearch(url) {
+        const container = document.getElementById('results');
+        container.innerHTML = '<div style="grid-column:1/-1; text-align:center;">Searching...</div>';
+
+        try {
+            const res = await apiCall(url);
+
+            if (res.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--text-muted);">
+                        <p>No books found matching your criteria.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = res.map(book => `
+                <div class="card book-card animate-fade-in">
+                    <div style="aspect-ratio: 2/3; background: #f1f5f9; border-radius: var(--radius-sm); margin-bottom: 1rem; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                        ${book.cover_image_url ?
+                    `<img src="${book.cover_image_url}" style="width:100%; height:100%; object-fit:cover;">` :
+                    '<ion-icon name="image-outline" style="font-size: 3rem; color: #cbd5e1;"></ion-icon>'
+                }
+                    </div>
+                    <div class="book-info">
+                        <h3 class="book-title" title="${book.title}">${book.title}</h3>
+                        <p class="book-author">${book.author}</p>
+                        <div style="display:flex; justify-content:space-between; margin-top:auto; align-items:center;">
+                            <span class="badge ${book.available_copies > 0 ? 'badge-success' : 'badge-danger'}">
+                                ${book.available_copies} Available
+                            </span>
+                            <a href="/ui/catalog/${book.id}" class="btn btn-sm btn-outline">Details</a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+        } catch (err) {
+            container.innerHTML = `<div style="grid-column:1/-1; color:var(--danger); text-align:center;">Error: ${err.message}</div>`;
+        }
+    }
+</script>
+
+<!-- Add Copy Modal -->
+<div id="addCopyModal" class="modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="card animate-fade-in" style="width:400px; margin-top:10%;">
+        <h3>Add Copy for <span id="addCopyTitle"></span></h3>
+        <p class="text-muted">Enter a unique barcode for this physical copy.</p>
+        <div style="margin:1rem 0;">
+            <label>Barcode</label>
+            <input type="text" id="newCopyBarcode" class="form-input" placeholder="e.g. B001-C1">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+            <button onclick="closeAddCopyModal()" class="btn btn-secondary">Cancel</button>
+            <button onclick="submitAddCopy()" class="btn btn-primary">Add Copy</button>
+        </div>
+    </div>
+</div>
+
+<div class="card staff-only animate-fade-in" style="margin-top:2rem; display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3 style="margin:0;"><ion-icon name="add-circle-outline"></ion-icon> Add New Material</h3>
+        <div>
+            <button onclick="document.getElementById('importFile').click()" class="btn btn-secondary">
+                <ion-icon name="cloud-upload-outline"></ion-icon> Import CSV
+            </button>
+            <input type="file" id="importFile" style="display:none;" accept=".csv" onchange="uploadImport(this)">
+        </div>
+    </div>
+    <form id="addBookForm"
+        style="display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:1rem; margin-top:1rem; align-items:end;">
+        <div>
+            <label>Title</label>
+            <input type="text" id="newTitle" class="form-input" required>
+        </div>
+        <div>
+            <label>Author</label>
+            <input type="text" id="newAuthor" class="form-input" required>
+        </div>
+        <div>
+            <label>ISBN</label>
+            <input type="text" id="newIsbn" class="form-input">
+        </div>
+        <button onclick="addBook(event)" class="btn btn-secondary">Add</button>
+    </form>
+</div>
+{% endblock %}

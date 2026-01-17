@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Notification Settings - LMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><ion-icon name="notifications-outline" style="vertical-align: bottom;"></ion-icon>
+                    Notification Settings</h4>
+            </div>
+            <div class="card-body">
+                <form id="notificationSettingsForm">
+                    <p class="text-muted mb-4">Manage how and when you want to be notified by the library.</p>
+
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2">Email Notifications</h5>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notifyOverdue" {% if
+                                current_user.notify_overdue %}checked{% endif %}>
+                            <label class="form-check-label" for="notifyOverdue">
+                                <strong>Overdue Books</strong>
+                                <div class="text-muted small">Receive an email when your loans become overdue.</div>
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notifyHoldReady" {% if
+                                current_user.notify_hold_ready %}checked{% endif %}>
+                            <label class="form-check-label" for="notifyHoldReady">
+                                <strong>Hold Ready for Pickup</strong>
+                                <div class="text-muted small">Receive an email when a book you placed on hold is ready.
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notifyDueSoon" {% if
+                                current_user.notify_due_soon %}checked{% endif %}>
+                            <label class="form-check-label" for="notifyDueSoon">
+                                <strong>Due Date Reminders</strong>
+                                <div class="text-muted small">Receive a reminder 3 days before your books are due.</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <ion-icon name="save-outline"></ion-icon> Save Preferences
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('notificationSettingsForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const data = {
+            notify_overdue: document.getElementById('notifyOverdue').checked,
+            notify_hold_ready: document.getElementById('notifyHoldReady').checked,
+            notify_due_soon: document.getElementById('notifyDueSoon').checked
+        };
+
+        try {
+            const response = await fetch('/users/settings/notifications', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() if csrf_token else "" }}'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                showAlert('Preferences saved successfully', 'success');
+            } else {
+                showAlert(result.error || 'Failed to save preferences', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showAlert('An error occurred', 'error');
+        }
+    });
+</script>
+{% endblock %}

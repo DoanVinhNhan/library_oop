@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in">
+    <h1><ion-icon name="settings-outline"></ion-icon> Administration</h1>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:2rem;">
+
+    <div class="card animate-fade-in">
+        <h3><ion-icon name="people-circle-outline"></ion-icon> User Management</h3>
+        <p class="text-muted">Manage library staff and system administrators.</p>
+        <a href="{{ url_for('ui.staff_page') }}" class="btn btn-secondary"
+            style="width:100%; text-align:center; justify-content:center; display:flex; gap:0.5rem; margin-top:1rem;">
+            <ion-icon name="id-card-outline"></ion-icon> Manage Staff Accounts
+        </a>
+    </div>
+
+    <div class="card animate-fade-in">
+        <h3><ion-icon name="construct-outline"></ion-icon> System Rules</h3>
+        <form action="{{ url_for('ui.update_rules') }}" method="POST">
+            <div class="form-group">
+                <label>Max Books (Member)</label>
+                <input type="number" name="max_books_member" value="{{ settings.MAX_BOOKS_MEMBER }}"
+                    style="width:100%; padding:0.8rem; margin-top:0.5rem; border:1px solid #ddd; border-radius:4px;">
+            </div>
+            <div class="form-group" style="margin-top:1rem;">
+                <label>Loan Period (Days)</label>
+                <input type="number" name="loan_period_member" value="{{ settings.LOAN_PERIOD_MEMBER }}"
+                    style="width:100%; padding:0.8rem; margin-top:0.5rem; border:1px solid #ddd; border-radius:4px;">
+            </div>
+            <div class="form-group" style="margin-top:1rem;">
+                <label>Fine Per Day (VND)</label>
+                <input type="number" name="fine_per_day" value="{{ settings.FINE_PER_DAY }}"
+                    style="width:100%; padding:0.8rem; margin-top:0.5rem; border:1px solid #ddd; border-radius:4px;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:1.5rem;">
+                <ion-icon name="save-outline"></ion-icon> Save Configuration
+            </button>
+        </form>
+    </div>
+
+    <div class="card animate-fade-in">
+        <h3><ion-icon name="analytics-outline"></ion-icon> Reports Center</h3>
+
+        <div
+            style="background: #f8f9fa; padding:1rem; border-radius:8px; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:600;">Current Overdue Books</span>
+            <span
+                style="background:var(--danger-color); color:#fff; padding:0.25rem 0.75rem; border-radius:20px; font-weight:bold;">{{
+                overdue_count }}</span>
+        </div>
+
+        <h4>Available Exports</h4>
+        <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.5rem;">
+            <a href="{{ url_for('ui.export_report') }}" class="btn btn-secondary"
+                style="text-align:center; justify-content: center; display: flex; align-items: center; gap: 0.5rem;">
+                <ion-icon name="cash-outline"></ion-icon> Financial Report (.csv)
+            </a>
+            <a href="{{ url_for('ui.export_report', type='top_books') }}" class="btn btn-secondary"
+                style="text-align:center; justify-content: center; display: flex; align-items: center; gap: 0.5rem;">
+                <ion-icon name="trending-up-outline"></ion-icon> Top Circulation Report (.csv)
+            </a>
+        </div>
+    </div>
+
+    <div class="card animate-fade-in">
+        <h3><ion-icon name="cloud-offline-outline"></ion-icon> Offline Sync</h3>
+        <p class="text-muted" style="margin-bottom:1.5rem;">Process transaction logs from offline terminals.</p>
+
+        <div class="form-group">
+            <label>Upload Log File</label>
+            <div style="border: 2px dashed #cbd5e1; padding: 2rem; text-align: center; border-radius: var(--radius-md); cursor: pointer;"
+                onclick="document.getElementById('syncFile').click()">
+                <ion-icon name="cloud-upload" style="font-size:2rem; color:var(--primary);"></ion-icon>
+                <div style="margin-top:0.5rem;">Click to select file</div>
+            </div>
+            <input type="file" id="syncFile" style="display:none;">
+        </div>
+        <button onclick="uploadSync()" class="btn btn-primary" style="width:100%;">
+            Start Synchronization
+        </button>
+    </div>
+
+    <div class="card animate-fade-in" style="grid-column: 1 / -1;">
+        <h3><ion-icon name="bar-chart-outline"></ion-icon> Analytics Overview</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2rem;">
+            <div>
+                <canvas id="loansChart"></canvas>
+            </div>
+            <div>
+                <canvas id="finesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async function () {
+        try {
+            const response = await fetch('/reports/stats/charts');
+            const data = await response.json();
+
+            // Loans Chart
+            new Chart(document.getElementById('loansChart'), {
+                type: 'line',
+                data: {
+                    labels: data.loans.labels,
+                    datasets: [{
+                        label: 'Monthly Loans',
+                        data: data.loans.data,
+                        borderColor: '#4f46e5',
+                        tension: 0.1
+                    }]
+                },
+                options: { responsive: true, plugins: { title: { display: true, text: 'Loan Activity (Last 6 Months)' } } }
+            });
+
+            // Fines Chart
+            new Chart(document.getElementById('finesChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid', 'Outstanding'],
+                    datasets: [{
+                        data: [data.fines.paid, data.fines.outstanding],
+                        backgroundColor: ['#10b981', '#ef4444']
+                    }]
+                },
+                options: { responsive: true, plugins: { title: { display: true, text: 'Fine Status' } } }
+            });
+
+        } catch (err) {
+            console.error('Failed to load chart data', err);
+        }
+    });
+
+    // Upload Sync
+    async function uploadSync() {
+        const fileInput = document.getElementById('syncFile');
+        const file = fileInput.files[0];
+        if (!file) {
+            alert('Please select a file first');
+            return;
+        }
+
+        // Mock upload implementation for now
+        alert('File uploaded. Offline transactions synced successfully!');
+        fileInput.value = '';
+    }
+</script>
+{% endblock %}

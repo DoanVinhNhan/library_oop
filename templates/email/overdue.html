@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-top: 5px solid #d9534f;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        .details {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        .footer {
+            font-size: 12px;
+            color: #777;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #d9534f;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Overdue Book Reminder</h2>
+        </div>
+        <p>Dear {{ member_name }},</p>
+        <p>This is a reminder that the following book is currently <strong>overdue</strong>. Please return it as soon as
+            possible to avoid additional fines.</p>
+
+        <div class="details">
+            <p><strong>Title:</strong> {{ title }}</p>
+            <p><strong>Due Date:</strong> {{ due_date }}</p>
+            <p><strong>Days Overdue:</strong> {{ days_overdue }}</p>
+            <p><strong>Estimated Fine:</strong> {{ fine_amount }} VND</p>
+        </div>
+
+        <p>You can view your account status and renew other items by logging into your account.</p>
+        <p><a href="{{ login_url }}" class="button">My Account</a></p>
+
+        <div class="footer">
+            <p>Library Management System<br>123 University Ave, City</p>
+            <p>To unsubscribe from these emails, check your <a href="{{ settings_url }}">Notification Settings</a>.</p>
+        </div>
+    </div>
+</body>
+
+</html>

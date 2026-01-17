@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in" style="display:flex; justify-content:space-between; align-items:center;">
+    <h1><ion-icon name="people-outline"></ion-icon> Member Management</h1>
+    <button onclick="document.getElementById('addMemberModal').style.display='flex'" class="btn btn-primary">
+        <ion-icon name="person-add-outline"></ion-icon> Register Member
+    </button>
+</div>
+
+<!-- Add Member Modal -->
+<div id="addMemberModal" class="modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="card animate-fade-in" style="width:500px; margin-top:5%;">
+        <h3>Register New Member</h3>
+        <form id="addMemberForm" style="display:grid; gap:1rem; margin-top:1rem;">
+            <div>
+                <label>Username</label>
+                <input type="text" name="username" class="form-input" required>
+            </div>
+            <div>
+                <label>Full Name</label>
+                <input type="text" name="full_name" class="form-input" required>
+            </div>
+            <div>
+                <label>Email</label>
+                <input type="email" name="email" class="form-input" required>
+            </div>
+            <div>
+                <label>Password</label>
+                <input type="password" name="password" class="form-input" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
+                <button type="button" onclick="document.getElementById('addMemberModal').style.display='none'"
+                    class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Register</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Pay Fine Modal -->
+<div id="payFineModal" class="modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="card animate-fade-in" style="width:400px; margin-top:5%;">
+        <h3>Pay Fine</h3>
+        <div id="finePaymentInfo" style="margin: 1rem 0; padding: 1rem; background: #f8f9fa; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Member:</span>
+                <strong id="payFineMemberName"></strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Total Fines:</span>
+                <strong id="payFineTotalAmount" style="color: var(--danger-color);"></strong>
+            </div>
+        </div>
+        <form id="payFineForm" style="display:grid; gap:1rem;">
+            <input type="hidden" id="payFineMemberId">
+            <div>
+                <label>Payment Amount (VND)</label>
+                <input type="number" id="payFineAmount" class="form-input" min="0" step="1000" required>
+                <small class="text-muted">Enter amount to pay (max: <span id="payFineMaxAmount"></span> VND)</small>
+            </div>
+            <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem;">
+                <button type="button" onclick="closePayFineModal()" class="btn btn-secondary">Cancel</button>
+                <button type="button" onclick="payFullAmount()" class="btn btn-secondary">Pay Full</button>
+                <button type="submit" class="btn btn-primary">Pay Amount</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="card animate-fade-in" style="margin-bottom: 1rem;">
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <input type="text" id="memberSearch" placeholder="Search by name, username, or email..."
+            value="{{ search_query or '' }}"
+            style="flex: 1; padding: 0.8rem; border: 1px solid #ddd; border-radius: 4px;">
+        <button onclick="searchMembers()" class="btn btn-secondary">
+            <ion-icon name="search-outline"></ion-icon> Search
+        </button>
+        <button onclick="clearSearch()" class="btn btn-secondary">
+            <ion-icon name="close-outline"></ion-icon> Clear
+        </button>
+    </div>
+</div>
+
+<!-- Members Grid -->
+<div class="card animate-fade-in">
+    <div
+        style="display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: 0.75rem 1rem; background: #f8f9fa; border-radius: 4px; margin-bottom: 1rem; font-weight: 600; color: var(--text-muted);">
+        <div style="width: 50px; text-align: center;">ID</div>
+        <div>Name / Username</div>
+        <div style="width: 200px; text-align: center;">Email</div>
+    </div>
+
+    {% if members %}
+    {% for m in members %}
+    <div class="member-card"
+        style="display: grid; grid-template-columns: 60px 1fr 280px; gap: 1rem; align-items: start; padding: 1.25rem 1rem; margin-bottom: 0.75rem; background: white; border: 1px solid #e5e7eb; border-radius: 8px; transition: all 0.2s ease;">
+        <!-- ID Column -->
+        <div
+            style="text-align: center; font-weight: 600; color: var(--text-muted); font-size: 1rem; padding-top: 0.25rem;">
+            {{ m.id }}
+        </div>
+
+        <!-- Member Info Column -->
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <div>
+                    <div style="font-weight: 600; font-size: 1rem; margin-bottom: 0.25rem;">{{ m.full_name or 'N/A' }}
+                    </div>
+                    <div style="color: var(--text-muted); font-size: 0.875rem;">@{{ m.username }}</div>
+                </div>
+                <span class="badge {{ 'badge-success' if m.status == 'ACTIVE' else 'badge-danger' }}"
+                    style="font-size: 0.75rem;">
+                    {{ m.status }}
+                </span>
+            </div>
+
+            <!-- Fines Info -->
+            {% if m.total_display_fines and m.total_display_fines > 0 %}
+            <div
+                style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: #fef2f2; border-radius: 4px; border-left: 3px solid var(--danger-color);">
+                <ion-icon name="warning-outline" style="color: var(--danger-color); font-size: 1.25rem;"></ion-icon>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; color: var(--danger-color); font-size: 0.875rem;">
+                        Total Fines: {{ m.total_display_fines|int }} VND
+                    </div>
+                    {% if m.pending_fines and m.pending_fines > 0 %}
+                    <div style="color: var(--text-muted); font-size: 0.75rem;">
+                        Pending: {{ m.pending_fines|int }} VND
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Email & Actions Column -->
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="color: var(--text-muted); font-size: 0.875rem; word-break: break-word;">
+                {{ m.email }}
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button onclick="toggleBlock({{ m.id }})" class="btn btn-sm btn-secondary" style="font-size: 0.75rem;">
+                    <ion-icon name="ban-outline"></ion-icon> {{ 'Unblock' if m.status == 'BLOCKED' else 'Block' }}
+                </button>
+                {% if m.total_display_fines and m.total_display_fines > 0 %}
+                <button onclick="payFine({{ m.id }})" class="btn btn-sm btn-primary" style="font-size: 0.75rem;">
+                    <ion-icon name="wallet-outline"></ion-icon> Pay Fine
+                </button>
+                {% if current_user.role == 'ADMIN' %}
+                <button onclick="waiveFine({{ m.id }}, {{ m.total_display_fines or 0 }})" class="btn btn-sm btn-warning"
+                    style="font-size: 0.75rem;">
+                    <ion-icon name="gift-outline"></ion-icon> Waive
+                </button>
+                {% endif %}
+                <button onclick="viewTransactions({{ m.id }})" class="btn btn-sm btn-secondary"
+                    style="font-size: 0.75rem;">
+                    <ion-icon name="list-outline"></ion-icon> History
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+        <ion-icon name="people-outline" style="font-size: 3rem;"></ion-icon>
+        <p style="margin-top: 1rem;">No members found</p>
+        {% if search_query %}
+        <button onclick="clearSearch()" class="btn btn-secondary" style="margin-top: 1rem;">Clear Search</button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .member-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+        border-color: var(--primary-color);
+    }
+</style>
+
+<script>
+    async function toggleBlock(id) {
+        if (!confirm('Change this user status?')) return;
+        try {
+            const res = await apiCall(`/users/members/${id}/block`, 'POST');
+            showAlert(res.message, 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    }
+
+    let currentPayFineMemberId = null;
+    let currentPayFineAmount = 0;
+
+    function payFine(memberId) {
+        // Find member data from the table
+        const memberRow = event.target.closest('tr');
+        const memberName = memberRow.querySelector('strong').textContent;
+        const fineText = memberRow.querySelectorAll('td')[4].querySelector('span').textContent;
+        const fineAmount = parseInt(fineText.replace(/[^\d]/g, ''));
+
+        // Set modal data
+        currentPayFineMemberId = memberId;
+        currentPayFineAmount = fineAmount;
+
+        document.getElementById('payFineMemberId').value = memberId;
+        document.getElementById('payFineMemberName').textContent = memberName;
+        document.getElementById('payFineTotalAmount').textContent = fineAmount.toLocaleString() + ' VND';
+        document.getElementById('payFineMaxAmount').textContent = fineAmount.toLocaleString();
+        document.getElementById('payFineAmount').max = fineAmount;
+        document.getElementById('payFineAmount').value = fineAmount;
+
+        document.getElementById('payFineModal').style.display = 'flex';
+    }
+
+    function closePayFineModal() {
+        document.getElementById('payFineModal').style.display = 'none';
+        currentPayFineMemberId = null;
+        currentPayFineAmount = 0;
+    }
+
+    function payFullAmount() {
+        document.getElementById('payFineAmount').value = currentPayFineAmount;
+    }
+
+    document.getElementById('payFineForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const memberId = document.getElementById('payFineMemberId').value;
+        const amount = parseFloat(document.getElementById('payFineAmount').value);
+
+        if (amount <= 0) {
+            showAlert('Please enter a valid amount', 'error');
+            return;
+        }
+
+        if (amount > currentPayFineAmount) {
+            showAlert('Amount cannot exceed total fines', 'error');
+            return;
+        }
+
+        if (!confirm(`Confirm payment of ${amount.toLocaleString()} VND?`)) return;
+
+        try {
+            const res = await apiCall(`/users/members/${memberId}/pay_fine`, 'POST', { amount });
+
+            // Show print option
+            if (confirm('Payment successful! Do you want to print a receipt?')) {
+                printReceipt({
+                    memberId: memberId,
+                    memberName: document.getElementById('payFineMemberName').textContent,
+                    amount: amount,
+                    date: new Date().toLocaleString()
+                });
+            } else {
+                showAlert(res.message, 'success');
+            }
+
+            closePayFineModal();
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    });
+
+    function printReceipt(data) {
+        const printWindow = window.open('', '', 'height=600,width=800');
+        printWindow.document.write('<html><head><title>Receipt</title>');
+        printWindow.document.write('<style>body{font-family:sans-serif; padding:2rem;} .header{text-align:center; margin-bottom:2rem;} .row{display:flex; justify-content:space-between; margin-bottom:1rem; border-bottom:1px solid #eee; padding-bottom:0.5rem;} button{display:none;} @media print{button{display:none;}}</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write('<div class="header"><h1>Library Receipt</h1><p>Payment Confirmation</p></div>');
+        printWindow.document.write(`<div class="row"><span>Member:</span><strong>${data.memberName}</strong></div>`);
+        printWindow.document.write(`<div class="row"><span>Amount Paid:</span><strong>${data.amount.toLocaleString()} VND</strong></div>`);
+        printWindow.document.write(`<div class="row"><span>Date:</span><strong>${data.date}</strong></div>`);
+        printWindow.document.write('<div style="text-align:center; margin-top:3rem;">Thank you!</div>');
+        printWindow.document.write('<div style="text-align:center; margin-top:2rem;"><button onclick="window.print()" style="padding:1rem 2rem; display:inline-block;">Print Now</button></div>');
+        printWindow.document.write('<script>window.print();<\/script>');
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+    }
+
+    document.getElementById('addMemberForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const data = Object.fromEntries(fd.entries());
+
+        try {
+            const res = await apiCall('/users/members', 'POST', data);
+            showAlert('Member registered successfully!', 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    });
+
+    function searchMembers() {
+        const query = document.getElementById('memberSearch').value;
+        window.location.href = `/ui/members?q=${encodeURIComponent(query)}`;
+    }
+
+    function clearSearch() {
+        window.location.href = '/ui/members';
+    }
+
+    async function waiveFine(memberId, totalFines) {
+        const amount = prompt(`Enter amount to waive (Max: ${totalFines} VND):`);
+        if (!amount) return;
+
+        const amountNum = parseFloat(amount);
+        if (isNaN(amountNum) || amountNum <= 0 || amountNum > totalFines) {
+            showAlert('Invalid amount', 'error');
+            return;
+        }
+
+        const reason = prompt('Enter reason for waiving:');
+        if (!reason) return;
+
+        try {
+            const res = await apiCall(`/users/members/${memberId}/waive_fine`, 'POST', {
+                amount: amountNum,
+                reason: reason
+            });
+            showAlert(res.message, 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    }
+
+    async function viewTransactions(memberId) {
+        try {
+            const res = await apiCall(`/users/members/${memberId}/transactions`, 'GET');
+            const transactions = res.transactions;
+
+            if (transactions.length === 0) {
+                showAlert('No transaction history', 'info');
+                return;
+            }
+
+            // Create modal to display transactions
+            let html = '<div style="max-height: 400px; overflow-y: auto;"><table style="width:100%;"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Details</th></tr></thead><tbody>';
+
+            transactions.forEach(t => {
+                const date = new Date(t.created_at).toLocaleString();
+                const type = t.transaction_type;
+                const amount = t.amount.toLocaleString();
+                let details = '';
+
+                if (type === 'WAIVE') {
+                    details = `Waived by ${t.waived_by_name || 'Admin'}<br><small>${t.reason || ''}</small>`;
+                } else if (type === 'PAYMENT') {
+                    details = 'Fine payment';
+                } else {
+                    details = 'Fine charged';
+                }
+
+                html += `<tr><td>${date}</td><td><span class="badge">${type}</span></td><td>${amount} VND</td><td>${details}</td></tr>`;
+            });
+
+            html += '</tbody></table></div>';
+
+            // Show in alert or modal (you can create a proper modal later)
+            const modal = document.createElement('div');
+            modal.innerHTML = `
+                <div class="modal-overlay" style="display:flex;">
+                    <div class="modal" style="max-width: 800px;">
+                        <div class="modal-header">
+                            <h3>Transaction History</h3>
+                            <span class="close-modal" onclick="this.closest('.modal-overlay').remove()">&times;</span>
+                        </div>
+                        <div class="modal-body">${html}</div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal.firstElementChild);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    }
+
+    // Allow Enter key to trigger search
+    document.getElementById('memberSearch')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            searchMembers();
+        }
+    });
+</script>
+{% endblock %}

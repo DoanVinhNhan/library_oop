@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <ion-icon name="library"></ion-icon>
+                <span>LMS Pro</span>
+            </div>
+
+            <ul class="nav-links">
+                <!-- Everyone can see Home/Catalog, but Home redirects validation -->
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.home') }}" class="nav-link">
+                        <ion-icon name="grid-outline"></ion-icon> {{ 'Dashboard' if current_user else 'Home' }}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.catalog_page') }}" class="nav-link">
+                        <ion-icon name="book-outline"></ion-icon> Catalog
+                    </a>
+                </li>
+
+                {% if current_user %}
+                {% if current_user.role in ['LIBRARIAN', 'ADMIN'] %}
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.circulation_page') }}" class="nav-link">
+                        <ion-icon name="swap-horizontal-outline"></ion-icon> Circulation
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.members_page') }}" class="nav-link">
+                        <ion-icon name="people-outline"></ion-icon> Members
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.manage_books_page') }}" class="nav-link">
+                        <ion-icon name="library-outline"></ion-icon> Manage Books
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if current_user.role == 'ADMIN' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('ui.admin_page') }}" class="nav-link">
+                        <ion-icon name="settings-outline"></ion-icon> Admin
+                    </a>
+                </li>
+                {% endif %}
+                {% endif %}
+            </ul>
+
+            {% if current_user %}
+            <div class="user-profile">
+                <div class="avatar">{{ current_user.username[0]|upper }}</div>
+                <div class="user-info">
+                    <div style="font-weight:600;">{{ current_user.username }}</div>
+                    <div style="font-size:0.75rem; opacity:0.7;">{{ current_user.role }}</div>
+                </div>
+                <div style="margin-left:auto; display:flex; gap:0.5rem;">
+                    <a href="{{ url_for('user.notification_settings_page') }}" title="Settings" style="color:white;">
+                        <ion-icon name="settings-sharp"></ion-icon>
+                    </a>
+                    <a href="#" id="logoutBtn" title="Logout" style="color:white;">
+                        <ion-icon name="log-out-outline"></ion-icon>
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.1);">
+                <small class="text-muted">Not logged in</small>
+            </div>
+            {% endif %}
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Global helper for cookie Logout
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.cookie = 'session_id=; path=/; max-age=0';
+                localStorage.removeItem('session_id');
+                window.location.href = '/';
+            });
+        }
+    </script>
+</body>
+
+</html>

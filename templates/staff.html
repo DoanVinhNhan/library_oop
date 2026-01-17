@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in" style="display:flex; justify-content:space-between; align-items:center;">
+    <h1><ion-icon name="shield-checkmark-outline"></ion-icon> Staff Management</h1>
+    <button onclick="document.getElementById('addStaffModal').style.display='flex'" class="btn btn-primary">
+        <ion-icon name="person-add-outline"></ion-icon> Add New Librarian
+    </button>
+</div>
+
+<div class="card animate-fade-in">
+    <table style="width:100%; border-collapse: separate; border-spacing: 0 0.5rem;">
+        <thead>
+            <tr style="color: var(--text-muted);">
+                <th>ID</th>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Employee ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in staff %}
+            <tr style="background: var(--bg-card-hover);">
+                <td style="padding:1rem;">{{ s.id }}</td>
+                <td><small class="text-muted">@{{ s.username }}</small></td>
+                <td><strong>{{ s.full_name or 'N/A' }}</strong></td>
+                <td>{{ s.email }}</td>
+                <td><span class="badge badge-primary">{{ s.role }}</span></td>
+                <td>{{ s.employee_id or 'N/A' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Staff Modal -->
+<div id="addStaffModal" class="modal"
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="card animate-fade-in" style="width:500px; margin-top:5%;">
+        <h3>Register New Librarian</h3>
+        <form id="addStaffForm" style="display:grid; gap:1rem; margin-top:1rem;">
+            <div>
+                <label>Username</label>
+                <input type="text" name="username" class="form-input" required>
+            </div>
+            <div>
+                <label>Full Name</label>
+                <input type="text" name="full_name" class="form-input" required>
+            </div>
+            <div>
+                <label>Email</label>
+                <input type="email" name="email" class="form-input" required>
+            </div>
+            <div>
+                <label>Password</label>
+                <input type="password" name="password" class="form-input" required>
+            </div>
+            <div>
+                <label>Employee ID</label>
+                <input type="text" name="employee_id" class="form-input" required>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
+                <button type="button" onclick="document.getElementById('addStaffModal').style.display='none'"
+                    class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Register Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const data = Object.fromEntries(fd.entries());
+        data.role = 'LIBRARIAN';
+
+        try {
+            const res = await apiCall('/users/staff', 'POST', data);
+            showAlert('Librarian registered successfully!', 'success');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showAlert(err.message, 'error');
+        }
+    });
+</script>
+{% endblock %}

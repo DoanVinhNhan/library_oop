@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-bar animate-fade-in">
+    <h1><ion-icon name="swap-horizontal-outline"></ion-icon> Circulation</h1>
+</div>
+
+<div class="card animate-fade-in" style="min-height: 400px;">
+    <div class="tabs" style="margin-bottom:1.5rem; border-bottom:1px solid #eee; padding-bottom:1rem;">
+        <button onclick="showTab('checkout')" class="btn btn-primary">
+            <ion-icon name="arrow-up-circle-outline"></ion-icon> Checkout
+        </button>
+        <button onclick="showTab('checkin')" class="btn btn-secondary">
+            <ion-icon name="arrow-down-circle-outline"></ion-icon> Check-in
+        </button>
+    </div>
+
+    <div id="checkout" class="tab-content animate-fade-in">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2rem;">
+            <div>
+                <h3><ion-icon name="cart-outline"></ion-icon> Issue Item</h3>
+                <p class="text-muted" style="margin-bottom:1.5rem;">Enter member details and book barcode to issue a
+                    loan.</p>
+
+                <div class="form-group">
+                    <label>Member ID</label>
+                    <input type="text" id="co_memberId" class="form-input" placeholder="e.g. 1">
+                </div>
+                <div class="form-group">
+                    <label>Book Barcode</label>
+                    <input type="text" id="co_barcode" class="form-input" placeholder="e.g. ISBN-123-1">
+                </div>
+                <button onclick="performCheckout()" class="btn btn-primary" style="margin-top:1rem; width:100%;">
+                    Confirm Checkout
+                </button>
+            </div>
+            <div style="background:#f8fafc; padding:1.5rem; border-radius:var(--radius-md);">
+                <h4>Transaction Summary</h4>
+                <div id="checkoutSummary" class="text-muted" style="margin-top:1rem; font-style:italic;">
+                    Pending input...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="checkin" class="tab-content animate-fade-in" style="display:none;">
+        <div style="max-width:500px; margin:0 auto;">
+            <div style="text-align:center; margin-bottom:2rem;">
+                <h3><ion-icon name="return-down-back-outline"></ion-icon> Return Item</h3>
+                <p class="text-muted">Scan the book barcode to process return</p>
+            </div>
+
+            <div class="form-group">
+                <label>Book Barcode</label>
+                <input type="text" id="ci_barcode" class="form-input" style="font-size:1.5rem; text-align:center;"
+                    placeholder="SCAN BARCODE">
+            </div>
+            <button onclick="performCheckin()" class="btn btn-success" style="width:100%; font-size:1.2rem;">
+                Process Return
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display:flex; height:80vh; align-items:center; justify-content:center;">
+    <div style="text-align:center; max-width:600px;">
+        <h1 style="font-size:3rem; color:var(--primary); margin-bottom:1rem;">LMS Pro</h1>
+        <p class="text-muted" style="font-size:1.2rem; margin-bottom:2rem;">
+            The advanced library management system for the modern era.
+            <br>Streamline your reading journey today.
+        </p>
+
+        <div class="card" style="text-align:left; max-width:400px; margin:0 auto; padding:2rem;">
+            <h2 style="margin-bottom:1.5rem;">Sign In</h2>
+            <form id="loginFormLanding">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="landing_username" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="landing_password" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Access Account</button>
+                <div style="text-align:center; margin-top:0.5rem;">
+                    <a href="#" onclick="forgotPassword(event)"
+                        style="font-size:0.9rem; color:var(--text-muted);">Forgot Password?</a>
+                </div>
+            </form>
+            <div id="landingAlert" class="alert" style="display:none; margin-top:1rem;"></div>
+        </div>
+
+        <div style="margin-top:2rem;">
+            <a href="{{ url_for('ui.catalog_page') }}" class="btn btn-secondary">
+                <ion-icon name="search-outline"></ion-icon> Browse Catalog as Guest
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('loginFormLanding').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const u = document.getElementById('landing_username').value;
+        const p = document.getElementById('landing_password').value;
+        const alertBox = document.getElementById('landingAlert');
+
+        try {
+            const res = await fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await res.json();
+
+            if (!res.ok) throw new Error(data.error || 'Login failed');
+
+            if (data.session_id) {
+                // Set cookie for server-side auth
+                document.cookie = `session_id=${data.session_id}; path=/; max-age=86400`;
+                localStorage.setItem('session_id', data.session_id); // Keep for JS api calls
+                window.location.reload();
+            }
+        } catch (err) {
+            alertBox.innerText = err.message || 'Login failed';
+            alertBox.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}
