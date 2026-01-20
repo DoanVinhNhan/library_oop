@@ -30,19 +30,19 @@ Hệ thống tuân thủ nghiêm ngặt các nguyên lý OOP và sử dụng cá
 Bạn có thể cài đặt các gói phụ thuộc thông qua `pip` hoặc `conda` (sử dụng `environment.yml`).
 
 Cách 1: Sử dụng pip
-'*'''
+```
 pip install -r requirements.txt
-'*'''
+```
 *Hoặc cài thủ công:*
-'*'''
+```
 pip install Flask SQLAlchemy alembic PyYAML bcrypt requests python-dotenv
-'*'''
+```
 
 Cách 2: Sử dụng Conda
-'*'''
+```
 conda env create -f environment.yml
 conda activate lms-env
-'*'''
+```
 
 ### 3. Khởi tạo Cơ sở dữ liệu
 Ứng dụng sử dụng SQLite. Các bảng sẽ được tự động tạo trong lần chạy hoặc lần kiểm thử đầu tiên, bạn không cần cấu hình thủ công.
@@ -51,9 +51,9 @@ conda activate lms-env
 
 Để khởi động máy chủ API:
 
-'*'''
+```
 python main.py
-'*'''
+```
 
 Truy cập ứng dụng tại địa chỉ: `http://localhost:5004`
 *(Lưu ý: Mặc định chạy trên cổng 5004)*
